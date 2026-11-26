@@ -1,0 +1,52 @@
+name: Trend Report
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Har 4 ghante (UTC). Bar-bar chalne se "abhi ki speed" (growth between
+    # runs) aur Trending chart ke NEW / rank change dikhte hain.
+    - cron: "15 */4 * * *"
+
+concurrency:
+  group: trend-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      # Pichhle runs ke snapshots (data/snapshots.db) wapas lao
+      - name: Restore snapshots
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: snapshots-${{ github.run_id }}
+          restore-keys: snapshots-
+
+      - name: Analyse trends
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          REGION: ${{ vars.REGION }}
+          HOURS: ${{ vars.HOURS }}
+          LANGUAGE: ${{ vars.LANGUAGE }}
+          SEARCH_PAGES: ${{ vars.SEARCH_PAGES }}
+        run: python main.py --no-open
+
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: trend-report-${{ github.run_id }}
+          path: |
+            output/report_*.html
+            output/report_*.json
+            output/videos_*.csv
+          retention-days: 14

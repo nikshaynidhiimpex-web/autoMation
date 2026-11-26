@@ -1,64 +1,93 @@
-# AI Hindi YouTube Shorts Automation (trend-aware)
+# TrendScope — YouTube Trend Analytics (last 24h)
 
-Roz ek **original** Hindi facts Short apne aap banata hai. Topic chunte waqt
-India mein abhi kya trending hai wo dekhta hai, best time par publish karta hai,
-aur pichhli videos ke analytics se seekh kar agli video behtar banata hai.
+Ye tool batata hai ki **last 24 ghante mein kya trend kar raha hai** — Shorts,
+long videos, audio/music, hashtags aur Google searches — aur **kaunsi video ne
+kam time mein sabse zyada growth ki**.
 
-## Har run mein kya hota hai
+## Report mein kya milta hai
 
-1. **Analytics**: pichhli videos ke views, likes, comments, retention, shares
-   (`data/history.json` mein save).
-2. **Trending**: Google Trends India (daily searches) + YouTube India
-   "Trending" chart. Politics, crime, haadse, court cases, music/film trailers
-   filter ho jaate hain.
-3. **Script**: Gemini ko analytics + trends diye jaate hain. Agar koi trend
-   kisi pakke, evergreen fact se judta hai (jaise RBI trending → "sona kyon
-   kharidte hain central banks"), to us par Short banta hai; warna normal facts topic.
-   System track karta hai ki trend-based videos zyada chalti hain ya evergreen.
-4. **Voice**: Microsoft Edge neural Hindi voice (free).
-5. **Visuals**: Pixabay / Pexels / Wikimedia Commons (free license, credit
-   description mein apne aap).
-6. **Render (FFmpeg)**: zoom/pan, karaoke subtitles, hook card, progress bar, CTA.
-7. **Upload**: analytics ke best time slot par scheduled public.
+| Tab | Kya dikhata hai |
+|---|---|
+| 🚀 **Fast Shorts** | Last 24h mein upload hue Shorts, sabse tez growth (views/hour) wale pehle |
+| 🎬 **Fast Long videos** | Last 24h ki normal (long) videos, sabse tez growth wali |
+| 💥 **Breakout** | Chhote channels jinki nayi video ke views subscribers se kai guna zyada hain (algorithm push kar raha hai) |
+| 📈 **YouTube Trending** | Official Trending chart + **NEW** entries aur rank ▲▼ (pichhle run se compare) |
+| 🎵 **Audio / Music** | YouTube Music trending, last 24h ke naye songs (fastest), Apple Music top songs + YouTube par kitni videos unhe use kar rahi hain |
+| #️⃣ **Hashtags** | Trending Shorts mein sabse zyada use hone wale hashtags |
+| 🔍 **Google Searches** | Google Trends — log abhi kya search kar rahe hain + related news |
+| 🗂 **Categories** | Kaunsi category (Music, Comedy, Gaming…) sabse tez chal rahi hai |
 
-## Kisi aur ki video clip kyon NAHI karte
+Har video ke saath: views, **views/hour**, **abhi ki speed** (pichhle run se
+ab tak har ghante kitne views), **Trend ▲/▼** (video tez ho rahi hai ya slow),
+engagement %, subscribers, views ÷ subs.
 
-Trending videos download karke clip/re-upload karne se: Content ID claim
-(earning original owner ko jaati hai), copyright strike (3 strike = channel
-delete), aur YPP "reused content" policy ke kaaran **monetization reject**.
-Isliye trends sirf *topic idea* ke liye use hote hain; video hamesha apni banti hai.
+### Growth kaise naapte hain
 
-## Setup (ek baar, ~10 minute)
+- **Views/hour** = total views ÷ upload se ab tak ke ghante.
+- **Abhi ki speed** = har run views ka snapshot save hota hai (`data/snapshots.db`).
+  Agla run (jaise 3–4 ghante baad) dekhta hai kitne naye views aaye → asli
+  current growth. Isliye tool ko **din mein kai baar chalao** (GitHub Actions
+  har 4 ghante apne aap chalata hai).
+- **Short ya long**: ≤ 3 min **aur** vertical video = Short.
 
-1. **Google Cloud Console** → naya project → *YouTube Data API v3* aur
-   *YouTube Analytics API* enable → OAuth consent screen (External) →
-   **Publish app** → Credentials → OAuth client ID (Desktop app) → JSON
-   download karke is folder mein `client_secret.json` naam se rakho.
-2. **Keys**: Gemini key — https://aistudio.google.com/apikey ;
-   Pixabay key (optional, free) — https://pixabay.com/api/docs/
-3. **GitHub CLI**: `winget install GitHub.cli` → `gh auth login`
-4. `pip install -r requirements.txt` → **`python setup.py`**
-   (browser mein channel wale account se login; baaki sab secrets apne aap set)
-5. Test: `gh workflow run daily-short.yml -f privacy=private` → YouTube Studio mein video dekho.
+## Setup (5 minute)
 
-Iske baad roz 06:00 IST par video banti hai aur best time par public hoti hai.
-
-**Optional variables** (Settings → Secrets and variables → Actions → Variables):
-`TRENDING_REGION` (default `IN`), `USE_TRENDING` (`0` = band), `GEMINI_MODEL`,
-`TTS_VOICE` (`hi-IN-MadhurNeural` / `hi-IN-SwaraNeural`), `PUBLISH_SLOTS_IST`.
-
-## Monetization ke liye zaroori baatein
-
-- YPP: 1,000 subscribers + 10M Shorts views (90 din) *ya* 4,000 watch hours.
-- YouTube "inauthentic / mass-produced content" ko monetize nahi karta.
-  Review mein accept hone ke chances badhane ke liye: hafte mein kuch videos
-  khud dekho/edit karo, apni awaaz ya face wali videos bhi daalo, aur comments
-  ka jawab do. Pure auto channel reject ho sakta hai.
-- Facts galat na hon — har kuch din private test video dekh lo.
-- `client_secret.json` / token kabhi commit mat karna (`.gitignore` mein hai).
-
-## Local test (bina upload, ffmpeg chahiye)
+1. **API key**: [Google Cloud Console](https://console.cloud.google.com/) →
+   project → *APIs & Services* → *Library* → **YouTube Data API v3** enable →
+   *Credentials* → **Create credentials → API key**.
+2. `pip install -r requirements.txt`
+3. `.env.example` ko copy karke `.env` banao aur `YOUTUBE_API_KEY=...` daalo.
+4. Chalao:
 
 ```bash
-DRY_RUN=1 GEMINI_API_KEY=... python main.py
+python main.py                    # India, last 24h; report browser mein khulega
+python main.py --region IN,US     # kai countries
+python main.py --hours 12 --top 30
+python main.py --lang any         # language filter band (global videos bhi)
+```
+
+Output `output/` folder mein:
+- `report_IN.html` — dashboard (tabs, sort, filter, dark mode)
+- `videos_IN.csv` — Excel ke liye saari lists
+- `report_IN.json` — poora data
+- `history/` — har run ki purani report
+
+Bina API key ke bhi chalega, par sirf Google Trends + Apple Music dikhenge.
+
+## Auto-run (GitHub Actions)
+
+`.github/workflows/trend-report.yml` har 4 ghante chalta hai.
+Repo → *Settings → Secrets and variables → Actions*:
+- Secret: `YOUTUBE_API_KEY`
+- Variables (optional): `REGION` (default `IN`), `HOURS`, `LANGUAGE`, `SEARCH_PAGES`
+
+Report: *Actions* tab → run kholo → **Artifacts** → `trend-report-…` download.
+Snapshots runs ke beech cache mein rehte hain, taaki growth compare ho sake.
+
+## Quota (free: 10,000 units/din)
+
+Ek run (1 region, `SEARCH_PAGES=2`) ≈ **830 units** (search = 100/page, baaki ~1).
+Har 4 ghante = 6 runs ≈ 5,000/din — local runs ke liye bhi jagah bachti hai.
+Quota kam karna ho to `--search-pages 1` (≈ 430 units).
+
+## Limitations (YouTube API ki)
+
+- Shorts mein **kaunsa sound/audio use hua**, ye YouTube API nahi deta. Isliye
+  audio trend = YouTube Music chart + naye songs ki growth + Apple Music chart,
+  aur un songs ke naam YouTube titles mein kitni baar aaye.
+- `search` "kis desh mein bani" filter nahi karta; `--lang` (India ke liye
+  default `hi`) se local results aate hain. English Indian content ke liye
+  `--lang en` se alag run karo.
+- Search results YouTube ke ~top 100 most-viewed (per type) tak hi hote hain.
+
+## Files
+
+```
+main.py                  CLI
+trendscope/youtube.py    YouTube Data API client
+trendscope/sources.py    Google Trends, Apple Music
+trendscope/collect.py    data collect + lists banana
+trendscope/metrics.py    views/hour, growth, Short detection, hashtags
+trendscope/store.py      SQLite snapshots (growth history)
+trendscope/report.py     HTML / CSV / JSON / terminal report
 ```
