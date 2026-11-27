@@ -59,7 +59,7 @@ Bina API key ke bhi chalega, par sirf Google Trends + Apple Music dikhenge.
 `.github/workflows/trend-report.yml` din mein 2 baar (08:00 aur 18:00 IST) chalta hai aur report ek
 website par publish karta hai:
 
-**https://nikshaynidhiimpex-web.github.io/autoMation/**
+**https://niksnimje.github.io/autoMation/**
 
 Ek baar setup:
 1. Repo → *Settings → Secrets and variables → Actions* → **New repository secret**
