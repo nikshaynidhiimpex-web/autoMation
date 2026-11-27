@@ -25,9 +25,9 @@ engagement %, subscribers, views ÷ subs.
 
 - **Views/hour** = total views ÷ upload se ab tak ke ghante.
 - **Abhi ki speed** = har run views ka snapshot save hota hai (`data/snapshots.db`).
-  Agla run (jaise 3–4 ghante baad) dekhta hai kitne naye views aaye → asli
+  Agla run (jaise 10 ghante baad) dekhta hai kitne naye views aaye → asli
   current growth. Isliye tool ko **din mein kai baar chalao** (GitHub Actions
-  har 4 ghante apne aap chalata hai).
+  din mein 2 baar apne aap chalata hai).
 - **Short ya long**: ≤ 3 min **aur** vertical video = Short.
 
 ## Setup (5 minute)
@@ -56,7 +56,7 @@ Bina API key ke bhi chalega, par sirf Google Trends + Apple Music dikhenge.
 
 ## Auto-run + laptop par roz ki report (GitHub Pages)
 
-`.github/workflows/trend-report.yml` har 4 ghante chalta hai aur report ek
+`.github/workflows/trend-report.yml` din mein 2 baar (08:00 aur 18:00 IST) chalta hai aur report ek
 website par publish karta hai:
 
 **https://nikshaynidhiimpex-web.github.io/autoMation/**
@@ -67,7 +67,7 @@ Ek baar setup:
 2. Repo → *Settings → Pages* → *Build and deployment → Source* = **GitHub Actions**.
 3. *Actions* tab → **Trend Report** → **Run workflow** (pehli baar haath se).
 
-Iske baad link bookmark kar lo. Har 4 ghante report apne aap update hogi;
+Iske baad link bookmark kar lo. Subah 8 aur shaam 6 baje report apne aap update hogi;
 "📅 Purani reports" mein last 14 din ki har run ki report milegi.
 Optional variables: `REGION` (default `IN`), `HOURS`, `LANGUAGE`, `SEARCH_PAGES`.
 
@@ -77,7 +77,7 @@ Optional variables: `REGION` (default `IN`), `HOURS`, `LANGUAGE`, `SEARCH_PAGES`
 ## Quota (free: 10,000 units/din)
 
 Ek run (1 region, `SEARCH_PAGES=2`) ≈ **830 units** (search = 100/page, baaki ~1).
-Har 4 ghante = 6 runs ≈ 5,000/din — local runs ke liye bhi jagah bachti hai.
+Din mein 2 runs ≈ 1,700/din — local runs ke liye kaafi jagah bachti hai.
 Quota kam karna ho to `--search-pages 1` (≈ 430 units).
 
 ## Limitations (YouTube API ki)

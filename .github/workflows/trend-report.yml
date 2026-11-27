@@ -3,9 +3,10 @@ name: Trend Report
 on:
   workflow_dispatch:
   schedule:
-    # Har 4 ghante (UTC). Bar-bar chalne se "abhi ki speed" (growth between
-    # runs) aur Trending chart ke NEW / rank change dikhte hain.
-    - cron: "15 */4 * * *"
+    # Din mein 2 baar: 08:00 IST (02:30 UTC) aur 18:00 IST (12:30 UTC).
+    # 2 runs x ~830 units = ~1,700 units/din (free limit 10,000).
+    # Zarurat ho to Actions tab se "Run workflow" kabhi bhi chala sakte ho.
+    - cron: "30 2,12 * * *"
 
 # GitHub Pages par report publish karne ke liye
 permissions:

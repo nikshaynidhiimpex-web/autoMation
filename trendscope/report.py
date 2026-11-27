@@ -130,6 +130,12 @@ tr:hover td{background:var(--surface-2)}
 .note{color:var(--muted);font-size:12px;margin-top:20px}
 a{color:var(--accent)}
 h3{font-size:15px;margin:18px 0 8px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin:0 0 10px;
+background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.filters input{padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);min-width:0;flex:1 1 220px}
+.filters label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.filters select{padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;font-size:13px}
+.shown{margin-left:auto;color:var(--muted);font-size:12px;align-self:center}
 .links{margin:0 0 6px;display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
 .cnt{font-size:11px;opacity:.75;margin-left:2px}
 .tag.hot{border-color:#e8590c66;color:#e8590c}
@@ -185,9 +191,20 @@ document.querySelectorAll('th').forEach(th=>th.onclick=()=>{
  [...body.rows].sort((a,b)=>{const x=val(a),y=val(b);
   if(typeof x==='number'&&typeof y==='number'){return dir*((isNaN(x)?-1e18:x)-(isNaN(y)?-1e18:y))}
   return dir*String(x).localeCompare(String(y))}).forEach(r=>body.appendChild(r))});
-document.querySelectorAll('.head input').forEach(inp=>inp.oninput=()=>{
- const q=inp.value.toLowerCase();inp.closest('section').querySelectorAll('tbody tr')
- .forEach(r=>r.style.display=r.textContent.toLowerCase().includes(q)?'':'none')});
+function applyF(sec){const g=k=>{const e=sec.querySelector(`[data-f="${k}"]`);return e?e.value:''};
+ const q=g('q').toLowerCase(),age=parseFloat(g('age')),mv=parseFloat(g('views')),kind=g('kind');
+ let shown=0,total=0;sec.querySelectorAll('tbody tr').forEach(r=>{total++;
+  const d=r.dataset,ok=r.textContent.toLowerCase().includes(q)
+   &&(isNaN(age)||d.age===undefined||parseFloat(d.age)<=age)
+   &&(isNaN(mv)||d.views===undefined||parseFloat(d.views)>=mv)
+   &&(!kind||d.kind===undefined||d.kind===kind);
+  r.style.display=ok?'':'none';if(ok)shown++});
+ const s=sec.querySelector('.shown');if(s)s.textContent=`${shown} / ${total} dikh rahe hain`}
+document.querySelectorAll('section').forEach(sec=>{
+ sec.querySelectorAll('[data-f]').forEach(el=>{
+  if(el.dataset.f==='reset'){el.onclick=()=>{sec.querySelectorAll('input[data-f],select[data-f]').forEach(x=>x.value='');applyF(sec)}}
+  else{el.oninput=el.onchange=()=>applyF(sec)}});
+ if(sec.querySelector('.filters'))applyF(sec)});
 """
 
 
@@ -218,12 +235,17 @@ def ago(h):
     return f"{round(h * 60)} min pehle" if h < 1 else f"{h:.0f} ghante pehle" if h < 48 else f"{h / 24:.0f} din pehle"
 
 
+def uploaded(iso):
+    return datetime.fromisoformat(iso).astimezone(IST).strftime("%d %b, %I:%M %p")
+
+
 def video_cell(v):
     kind = {"short": "SHORT", "long": "VIDEO", "live": "LIVE"}[v["kind"]]
     return (f'<td class="l"><div class="vid"><a class="th {v["kind"]}" href="{escape(v["url"])}" target="_blank" rel="noopener">'
             f'<img loading="lazy" src="{escape(v["thumb"])}" alt=""><em>{kind} · {dur(v["duration_s"])}</em></a>'
             f'<div><a href="{escape(v["url"])}" target="_blank" rel="noopener">{escape(v["title"])}</a>'
-            f'<small>{escape(v["channel"])} · {escape(v["category"] or "")} · {ago(v["age_h"])}</small>{badges(v)}</div></div></td>')
+            f'<small>{escape(v["channel"])} · {escape(v["category"] or "")}</small>'
+            f'<small title="Upload time">🕒 {uploaded(v["published"])} ({ago(v["age_h"])})</small>{badges(v)}</div></div></td>')
 
 
 def card(v, metric=None):
@@ -276,7 +298,8 @@ def video_table(rows, top, rank_col="#"):
         trend = "–" if acc is None else (
             f'<span class="up">▲ {acc}x</span>' if acc >= 1.1 else
             f'<span class="down">▼ {acc}x</span>' if acc <= 0.9 else f"{acc}x")
-        body.append("<tr>" + td(i, i) + video_cell(v) + td(v["age_h"], v["age_h"])
+        body.append(f'<tr data-age="{v["age_h"]}" data-views="{v["views"]}" data-kind="{v["kind"]}">'
+                    + td(i, i) + video_cell(v) + td(v["age_h"], v["age_h"])
                     + td(dur(v["duration_s"]), v["duration_s"]) + td(num(v["views"]), v["views"])
                     + meter(v["vph"], peak) + td(num(v["recent_vph"]), v["recent_vph"])
                     + td(trend, acc) + td(v["engagement"], v["engagement"])
@@ -303,11 +326,30 @@ def simple_table(cols, rows):
     return f'<div class="tbl"><table><thead><tr>{head}</tr></thead><tbody>{"".join(body)}</tbody></table></div>'
 
 
+VIDEO_TABS = {"shorts", "long", "breakout", "chart", "audio"}
+
+
+def filters(sid, title):
+    if sid == "overview":
+        return ""
+    box = f'<input type="search" data-f="q" placeholder="Search title / channel…" aria-label="Search {escape(title)}">'
+    if sid not in VIDEO_TABS:
+        return f'<div class="filters">{box}</div>'
+    age = "".join(f'<option value="{h}">{t}</option>' for h, t in
+                  [("", "Kabhi bhi"), ("1", "Last 1 ghanta"), ("3", "Last 3 ghante"), ("6", "Last 6 ghante"),
+                   ("12", "Last 12 ghante"), ("24", "Last 24 ghante"), ("72", "Last 3 din")])
+    views = "".join(f'<option value="{v}">{t}</option>' for v, t in
+                    [("", "Koi bhi"), ("10000", "10K+"), ("100000", "1 lakh+"), ("1000000", "10 lakh+")])
+    kind = ('<label>Type<select data-f="kind"><option value="">Sab</option><option value="short">Shorts</option>'
+            '<option value="long">Long videos</option></select></label>') if sid in ("chart", "audio", "breakout") else ""
+    return (f'<div class="filters">{box}<label>Upload kab hua<select data-f="age">{age}</select></label>'
+            f'<label>Min views<select data-f="views">{views}</select></label>{kind}'
+            f'<button type="button" class="link" data-f="reset">Reset</button><span class="shown"></span></div>')
+
+
 def section(sid, title, desc, content):
-    search = "" if sid == "overview" else \
-        f'<input type="search" placeholder="Search title / channel…" aria-label="Filter {escape(title)}">'
-    return (f'<section id="{sid}"><div class="head"><div><h2>{title}</h2><p>{desc}</p></div>'
-            f'{search}</div>{content}</section>')
+    return (f'<section id="{sid}"><div class="head"><div><h2>{title}</h2><p>{desc}</p></div></div>'
+            f'{filters(sid, title)}{content}</section>')
 
 
 SETUP = """<div class="setup"><h3>YouTube data ke liye API key chahiye (5 minute)</h3><ol>
