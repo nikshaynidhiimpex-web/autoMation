@@ -1,5 +1,6 @@
 """Free, key-less trend sources outside YouTube."""
 import re
+import time
 import xml.etree.ElementTree as ET
 
 import requests
@@ -47,9 +48,17 @@ def google_trends(region):
 
 def apple_music(region, n=50):
     """Apple Music 'most played' songs chart for a country."""
-    r = requests.get(APPLE.format(country=region.lower(), n=n),
-                     headers=HEADERS, timeout=60)   # this feed is often slow
-    r.raise_for_status()
+    # this feed is often slow and sometimes returns 502/504 -> retry
+    for attempt in range(3):
+        try:
+            r = requests.get(APPLE.format(country=region.lower(), n=n),
+                             headers=HEADERS, timeout=60)
+            r.raise_for_status()
+            break
+        except requests.RequestException:
+            if attempt == 2:
+                raise
+            time.sleep(5)
     songs = r.json().get("feed", {}).get("results", [])
     return [{"rank": i + 1, "song": s.get("name", ""), "artist": s.get("artistName", ""),
              "released": s.get("releaseDate", ""), "url": s.get("url", ""),

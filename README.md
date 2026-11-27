@@ -54,15 +54,25 @@ Output `output/` folder mein:
 
 Bina API key ke bhi chalega, par sirf Google Trends + Apple Music dikhenge.
 
-## Auto-run (GitHub Actions)
+## Auto-run + laptop par roz ki report (GitHub Pages)
 
-`.github/workflows/trend-report.yml` har 4 ghante chalta hai.
-Repo → *Settings → Secrets and variables → Actions*:
-- Secret: `YOUTUBE_API_KEY`
-- Variables (optional): `REGION` (default `IN`), `HOURS`, `LANGUAGE`, `SEARCH_PAGES`
+`.github/workflows/trend-report.yml` har 4 ghante chalta hai aur report ek
+website par publish karta hai:
 
-Report: *Actions* tab → run kholo → **Artifacts** → `trend-report-…` download.
-Snapshots runs ke beech cache mein rehte hain, taaki growth compare ho sake.
+**https://nikshaynidhiimpex-web.github.io/autoMation/**
+
+Ek baar setup:
+1. Repo → *Settings → Secrets and variables → Actions* → **New repository secret**
+   → `YOUTUBE_API_KEY` = aapki key.
+2. Repo → *Settings → Pages* → *Build and deployment → Source* = **GitHub Actions**.
+3. *Actions* tab → **Trend Report** → **Run workflow** (pehli baar haath se).
+
+Iske baad link bookmark kar lo. Har 4 ghante report apne aap update hogi;
+"📅 Purani reports" mein last 14 din ki har run ki report milegi.
+Optional variables: `REGION` (default `IN`), `HOURS`, `LANGUAGE`, `SEARCH_PAGES`.
+
+> Repo public hai, isliye ye report page bhi public hoga (sirf trending
+> videos ka data hai, koi key ya personal info nahi).
 
 ## Quota (free: 10,000 units/din)
 

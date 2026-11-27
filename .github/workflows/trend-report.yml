@@ -7,6 +7,12 @@ on:
     # runs) aur Trending chart ke NEW / rank change dikhte hain.
     - cron: "15 */4 * * *"
 
+# GitHub Pages par report publish karne ke liye
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
 concurrency:
   group: trend-report
   cancel-in-progress: false
@@ -15,6 +21,9 @@ jobs:
   report:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -24,11 +33,13 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      # Pichhle runs ke snapshots (data/snapshots.db) wapas lao
-      - name: Restore snapshots
+      # Pichhle runs ke snapshots (growth ke liye) + purani reports wapas lao
+      - name: Restore snapshots and history
         uses: actions/cache@v4
         with:
-          path: data
+          path: |
+            data
+            output/history
           key: snapshots-${{ github.run_id }}
           restore-keys: snapshots-
 
@@ -41,12 +52,15 @@ jobs:
           SEARCH_PAGES: ${{ vars.SEARCH_PAGES }}
         run: python main.py --no-open
 
-      - name: Upload report
-        uses: actions/upload-artifact@v4
+      - name: Prepare website
+        run: touch output/.nojekyll
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
         with:
-          name: trend-report-${{ github.run_id }}
-          path: |
-            output/report_*.html
-            output/report_*.json
-            output/videos_*.csv
-          retention-days: 14
+          path: output
+
+      - name: Publish to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4

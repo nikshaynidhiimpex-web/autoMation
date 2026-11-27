@@ -130,6 +130,7 @@ tr:hover td{background:var(--surface-2)}
 .note{color:var(--muted);font-size:12px;margin-top:20px}
 a{color:var(--accent)}
 h3{font-size:15px;margin:18px 0 8px}
+.links{margin:0 0 6px;display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
 .cnt{font-size:11px;opacity:.75;margin-left:2px}
 .tag.hot{border-color:#e8590c66;color:#e8590c}
 .th{position:relative;display:block;flex:none;border-radius:6px;overflow:hidden;background:var(--surface-2)}
@@ -351,7 +352,7 @@ def overview(r):
     return out or '<div class="tbl"><div class="empty">Koi data nahi mila.</div></div>'
 
 
-def write_html(r, path, top=50):
+def write_html(r, path, top=50, links=""):
     for name in ("fast_shorts", "fast_long", "breakout", "trending_chart", "music_chart", "music_new"):
         for v in r[name]:
             v["_chart_compared"] = bool(r["chart_compared_to"])
@@ -436,9 +437,40 @@ def write_html(r, path, top=50):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trend Report {escape(r['region'])}</title><style>{CSS}</style></head><body><div class="wrap">
 <h1>YouTube Trend Report · {escape(r['region'])}</h1>
-<p class="sub">{ist(r['generated'])} · window: last {h} hours · search language: {escape(r['language'])} · quota used: {st['quota_units']} units</p>
+{f'<p class="links">{links}</p>' if links else ''}<p class="sub">{ist(r['generated'])} · window: last {h} hours · search language: {escape(r['language'])} · quota used: {st['quota_units']} units</p>
 {warn}{f'<div class="kpis">{kpi_html}</div>' if st["videos"] else SETUP}<nav>{nav}</nav>{body}
 <p class="note">Views/hour = total views ÷ upload se ab tak ke ghante. {growth_note}
 Shorts pehchaan: ≤ 3 min + vertical video. Column header par click karke sort karo.</p>
 </div><button class="top" title="Upar jao" aria-label="Upar jao">↑</button><script>{JS}</script></body></html>"""
     path.write_text(html, encoding="utf-8")
+
+
+def write_history_index(folder, keep_days=14):
+    """List of older reports (newest first); deletes ones older than keep_days."""
+    from datetime import timedelta, timezone
+    now = datetime.now(timezone.utc)
+    items = []
+    for f in folder.glob("report_*_*.html"):
+        try:
+            region, day, hm = f.stem.split("_")[1:4]
+            ts = datetime.strptime(day + hm, "%Y%m%d%H%M").replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        if now - ts > timedelta(days=keep_days):
+            f.unlink()
+            continue
+        items.append((ts, region, f.name))
+    items.sort(reverse=True)
+    rows, last_day = [], None
+    for ts, region, name in items:
+        day = ts.astimezone(IST).strftime("%d %b %Y")
+        if day != last_day:
+            rows.append(f"<h3>{day}</h3>")
+            last_day = day
+        rows.append(f'<a class="chip" href="{escape(name)}">{ts.astimezone(IST):%I:%M %p} · {escape(region)}</a> ')
+    html = f"""<!doctype html><html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Purani Trend Reports</title>
+<style>{CSS}</style></head><body><div class="wrap"><p class="links"><a href="../index.html">← Latest report</a></p>
+<h1>📅 Purani reports</h1><p class="sub">Last {keep_days} din ki har run ki report (IST time).</p>
+{"".join(rows) or '<p class="empty">Abhi koi purani report nahi hai.</p>'}</div></body></html>"""
+    (folder / "index.html").write_text(html, encoding="utf-8")

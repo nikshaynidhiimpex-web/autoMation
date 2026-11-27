@@ -37,19 +37,32 @@ def main():
     now = utcnow()
     stamp = now.strftime("%Y%m%d_%H%M")
 
+    history = OUTPUT_DIR / "history"
+    history.mkdir(exist_ok=True)
+
+    def links(prefix):
+        regions = " ".join(f'<a href="{prefix}report_{x}.html">🌍 {x}</a>' for x in cfg.regions) \
+            if len(cfg.regions) > 1 else ""
+        return f'{regions} <a href="{prefix}history/index.html">📅 Purani reports</a> ' \
+               f'<a href="{prefix}videos_{{r}}.csv">⬇ CSV</a>'
+
     pages = []
     for region in cfg.regions:
         r = collect.analyse(cfg, region, store, now)
         report.console(r)
         html = OUTPUT_DIR / f"report_{region}.html"
-        report.write_html(r, html, cfg.top)
+        report.write_html(r, html, cfg.top, links("").replace("{r}", region))
         report.write_json(r, OUTPUT_DIR / f"report_{region}.json")
         report.write_csv(r, OUTPUT_DIR / f"videos_{region}.csv")
-        # dated copy so you can look back at older days
-        (OUTPUT_DIR / "history").mkdir(exist_ok=True)
-        shutil.copy(html, OUTPUT_DIR / "history" / f"report_{region}_{stamp}.html")
+        # dated copy so you can look back at older days (links point one folder up)
+        report.write_html(r, history / f"report_{region}_{stamp}.html", cfg.top,
+                          links("../").replace("{r}", region))
         pages.append(html)
         print(f"\nReport: {html}")
+
+    report.write_history_index(history)
+    if pages:   # website home page = first region's report
+        shutil.copy(pages[0], OUTPUT_DIR / "index.html")
 
     if pages and not a.no_open and sys.stdout.isatty():
         webbrowser.open(pages[0].as_uri())
