@@ -48,9 +48,16 @@ python main.py --lang any         # language filter band (global videos bhi)
 
 Output `output/` folder mein:
 - `report_IN.html` — dashboard (tabs, sort, filter, dark mode)
+- `creator_IN.html` — separate Creator Mode (ideas, titles, tags, descriptions)
 - `videos_IN.csv` — Excel ke liye saari lists
 - `report_IN.json` — poora data
 - `history/` — har run ki purani report
+
+Creator Mode alag page hai; Analytics aur Creator Mode ke beech dono pages par switch link hai.
+Report dashboard ke baaki UI aur trend-ranking logic ko change nahi karta.
+Ismein trend signals se multiple ideas, ranked keywords/hashtags, aur copy-ready title, tags
+aur description milte hain. Theme system ke light/dark preference ko follow karta hai.
+Score sirf report ke relative signals ka match hai, viral hone ki guarantee nahi.
 
 Bina API key ke bhi chalega, par sirf Google Trends + Apple Music dikhenge.
 
@@ -61,6 +68,8 @@ website par publish karta hai:
 
 **https://niksnimje.github.io/autoMation/**
 
+Creator Mode: **https://niksnimje.github.io/autoMation/creator_IN.html**
+
 Ek baar setup:
 1. Repo → *Settings → Secrets and variables → Actions* → **New repository secret**
    → `YOUTUBE_API_KEY` = aapki key.
@@ -68,7 +77,8 @@ Ek baar setup:
 3. *Actions* tab → **Trend Report** → **Run workflow** (pehli baar haath se).
 
 Iske baad link bookmark kar lo. Subah 8 aur shaam 6 baje report apne aap update hogi;
-"📅 Purani reports" mein last 14 din ki har run ki report milegi.
+"📅 Purani reports" mein din ke filter se aaj, kal, ya kisi available date ki report chuno.
+Har din ki multiple runs ke links bhi wahi milenge.
 Optional variables: `REGION` (default `IN`), `HOURS`, `LANGUAGE`, `SEARCH_PAGES`.
 
 > Repo public hai, isliye ye report page bhi public hoga (sirf trending

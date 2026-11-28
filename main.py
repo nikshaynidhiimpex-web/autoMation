@@ -11,7 +11,7 @@ import shutil
 import sys
 import webbrowser
 
-from trendscope import collect, report
+from trendscope import collect, creator, report
 from trendscope.config import DATA_DIR, OUTPUT_DIR, Settings, env, load_dotenv
 from trendscope.store import Store, utcnow
 
@@ -43,7 +43,8 @@ def main():
     def links(prefix):
         regions = " ".join(f'<a href="{prefix}report_{x}.html">🌍 {x}</a>' for x in cfg.regions) \
             if len(cfg.regions) > 1 else ""
-        return f'{regions} <a href="{prefix}history/index.html">📅 Purani reports</a> ' \
+        return f'{regions} <a class="mode-switch" href="{prefix}creator_{{r}}.html">🔁 Switch to Creator Mode</a> ' \
+               f'<a href="{prefix}history/index.html">📅 Purani reports</a> ' \
                f'<a href="{prefix}videos_{{r}}.csv">⬇ CSV</a>'
 
     pages = []
@@ -57,8 +58,11 @@ def main():
         # dated copy so you can look back at older days (links point one folder up)
         report.write_html(r, history / f"report_{region}_{stamp}.html", cfg.top,
                           links("../").replace("{r}", region))
+        creator_page = OUTPUT_DIR / f"creator_{region}.html"
+        creator.write_html(r, creator_page, f"report_{region}.html", "history/index.html")
         pages.append(html)
         print(f"\nReport: {html}")
+        print(f"Creator mode: {creator_page}")
 
     report.write_history_index(history)
     if pages:   # website home page = first region's report

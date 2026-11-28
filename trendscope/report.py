@@ -137,6 +137,8 @@ background:var(--surface);border:1px solid var(--border);border-radius:10px;padd
 .filters select{padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;font-size:13px}
 .shown{margin-left:auto;color:var(--muted);font-size:12px;align-self:center}
 .links{margin:0 0 6px;display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
+.mode-switch{padding:5px 10px;border:1px solid var(--accent);border-radius:8px;
+text-decoration:none;font-weight:600}
 .cnt{font-size:11px;opacity:.75;margin-left:2px}
 .tag.hot{border-color:#e8590c66;color:#e8590c}
 .th{position:relative;display:block;flex:none;border-radius:6px;overflow:hidden;background:var(--surface-2)}
@@ -503,16 +505,33 @@ def write_history_index(folder, keep_days=14):
             continue
         items.append((ts, region, f.name))
     items.sort(reverse=True)
+    today = now.astimezone(IST).date()
+    days = sorted({ts.astimezone(IST).strftime("%Y-%m-%d") for ts, _, _ in items},
+                  reverse=True)
+    options = ['<option value="">Saare din</option>']
+    for day in days:
+        date = datetime.strptime(day, "%Y-%m-%d").date()
+        label = "Aaj · " if date == today else "Kal · " if date == today - timedelta(days=1) else ""
+        options.append(f'<option value="{day}">{label}{date:%d %b %Y}</option>')
+
     rows, last_day = [], None
     for ts, region, name in items:
-        day = ts.astimezone(IST).strftime("%d %b %Y")
+        local = ts.astimezone(IST)
+        day = local.strftime("%Y-%m-%d")
         if day != last_day:
-            rows.append(f"<h3>{day}</h3>")
+            rows.append(f'<h3 data-day="{day}">{local:%d %b %Y}</h3>')
             last_day = day
-        rows.append(f'<a class="chip" href="{escape(name)}">{ts.astimezone(IST):%I:%M %p} · {escape(region)}</a> ')
+        rows.append(f'<a class="chip" data-day="{day}" href="{escape(name)}">'
+                    f'{local:%I:%M %p} · {escape(region)}</a> ')
     html = f"""<!doctype html><html lang="hi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Purani Trend Reports</title>
 <style>{CSS}</style></head><body><div class="wrap"><p class="links"><a href="../index.html">← Latest report</a></p>
 <h1>📅 Purani reports</h1><p class="sub">Last {keep_days} din ki har run ki report (IST time).</p>
+<div class="filters"><label>Report ka din<select id="day-filter">{"".join(options)}</select></label></div>
 {"".join(rows) or '<p class="empty">Abhi koi purani report nahi hai.</p>'}</div></body></html>"""
+    html = html.replace("</body>", """<script>
+const dayFilter=document.querySelector('#day-filter');
+dayFilter.onchange=()=>document.querySelectorAll('[data-day]').forEach(el=>{
+ el.hidden=Boolean(dayFilter.value)&&el.dataset.day!==dayFilter.value});
+</script></body>""")
     (folder / "index.html").write_text(html, encoding="utf-8")
