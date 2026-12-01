@@ -5,6 +5,7 @@ Quota (default 10,000 units/day per Google Cloud project):
   search.list = 100 units per call
 """
 import requests
+from urllib.parse import urlparse
 
 API = "https://www.googleapis.com/youtube/v3/"
 
@@ -29,7 +30,11 @@ class YouTube:
     def _get(self, endpoint, cost, **params):
         params = {k: v for k, v in params.items() if v not in (None, "")}
         params["key"] = self.key
-        r = self.http.get(API + endpoint, params=params, timeout=30)
+        try:
+            r = self.http.get(API + endpoint, params=params, timeout=30)
+        except requests.RequestException as error:
+            raise YouTubeError(
+                f"{endpoint}: request failed ({type(error).__name__}).") from error
         self.units += cost
         if r.status_code != 200:
             try:
@@ -82,6 +87,44 @@ class YouTube:
                             maxHeight=1280, maxWidth=1280)
             out += res.get("items", [])
         return out
+
+    def channel(self, identifier):
+        """Return a public channel by ID or @handle."""
+        value = identifier.strip()
+        if value.startswith(("https://", "http://")):
+            path = urlparse(value).path.strip("/")
+            if path.startswith("@"):
+                value = path.split("/", 1)[0]
+            elif path.startswith("channel/"):
+                value = path.split("/", 1)[1]
+            elif path.startswith("user/"):
+                username = path.split("/", 1)[1]
+                res = self._get("channels", 1, part="snippet,statistics,contentDetails",
+                                forUsername=username)
+                if not res.get("items"):
+                    raise YouTubeError(f"Channel not found: {identifier}")
+                return res["items"][0]
+            else:
+                raise YouTubeError(
+                    "Use a YouTube @handle, /channel/ URL, /user/ URL, or channel ID.")
+        query = {"forHandle": value.lstrip("@")} if value.startswith("@") else {"id": value}
+        res = self._get("channels", 1, part="snippet,statistics,contentDetails", **query)
+        if not res.get("items"):
+            raise YouTubeError(f"Channel not found: {identifier}")
+        return res["items"][0]
+
+    def playlist_videos(self, playlist_id, pages=2):
+        """Return recent video IDs from a public playlist."""
+        ids, token = [], None
+        for _ in range(pages):
+            res = self._get("playlistItems", 1, part="contentDetails",
+                            playlistId=playlist_id, maxResults=50, pageToken=token)
+            ids.extend(item["contentDetails"]["videoId"] for item in res.get("items", [])
+                       if item.get("contentDetails", {}).get("videoId"))
+            token = res.get("nextPageToken")
+            if not token:
+                break
+        return ids
 
     def channels(self, ids):
         out = {}

@@ -2,6 +2,15 @@ name: Trend Report
 
 on:
   workflow_dispatch:
+    inputs:
+      shayari_topic:
+        description: "Optional topic for a fresh Shayari"
+        type: string
+        required: false
+      shayari_feedback:
+        description: "Optional style changes for this Shayari"
+        type: string
+        required: false
   schedule:
     # Din mein 2 baar: 08:00 IST (02:30 UTC) aur 18:00 IST (12:30 UTC).
     # 2 runs x ~830 units = ~1,700 units/din (free limit 10,000).
@@ -51,6 +60,15 @@ jobs:
           HOURS: ${{ vars.HOURS }}
           LANGUAGE: ${{ vars.LANGUAGE }}
           SEARCH_PAGES: ${{ vars.SEARCH_PAGES }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          YOUTUBE_CHANNEL: ${{ vars.YOUTUBE_CHANNEL }}
+          SHAYARI_THEMES: ${{ vars.SHAYARI_THEMES }}
+          SHAYARI_LANGUAGE: ${{ vars.SHAYARI_LANGUAGE }}
+          SHAYARI_LINES: ${{ vars.SHAYARI_LINES }}
+          SHAYARI_STYLE_NOTES: ${{ vars.SHAYARI_STYLE_NOTES }}
+          SHAYARI_TOPIC: ${{ inputs.shayari_topic }}
+          SHAYARI_FEEDBACK: ${{ inputs.shayari_feedback }}
         run: python main.py --no-open
 
       - name: Prepare website

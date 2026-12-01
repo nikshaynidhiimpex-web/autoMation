@@ -5,6 +5,7 @@ from datetime import datetime
 from html import escape
 
 from .config import IST
+from .navigation import TABS_CSS
 
 CSV_FIELDS = ["list", "rank", "kind", "title", "channel", "url", "category", "age_h",
               "duration_s", "views", "vph", "recent_vph", "acceleration", "engagement",
@@ -137,8 +138,6 @@ background:var(--surface);border:1px solid var(--border);border-radius:10px;padd
 .filters select{padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;font-size:13px}
 .shown{margin-left:auto;color:var(--muted);font-size:12px;align-self:center}
 .links{margin:0 0 6px;display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
-.mode-switch{padding:5px 10px;border:1px solid var(--accent);border-radius:8px;
-text-decoration:none;font-weight:600}
 .cnt{font-size:11px;opacity:.75;margin-left:2px}
 .tag.hot{border-color:#e8590c66;color:#e8590c}
 .th{position:relative;display:block;flex:none;border-radius:6px;overflow:hidden;background:var(--surface-2)}
@@ -479,9 +478,9 @@ def write_html(r, path, top=50, links=""):
 
     html = f"""<!doctype html><html lang="hi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Trend Report {escape(r['region'])}</title><style>{CSS}</style></head><body><div class="wrap">
+<title>Trend Report {escape(r['region'])}</title><style>{CSS}{TABS_CSS}</style></head><body><div class="wrap">
 <h1>YouTube Trend Report · {escape(r['region'])}</h1>
-{f'<p class="links">{links}</p>' if links else ''}<p class="sub">{ist(r['generated'])} · window: last {h} hours · search language: {escape(r['language'])} · quota used: {st['quota_units']} units</p>
+{f'<div class="page-links">{links}</div>' if links else ''}<p class="sub">{ist(r['generated'])} · window: last {h} hours · search language: {escape(r['language'])} · quota used: {st['quota_units']} units</p>
 {warn}{f'<div class="kpis">{kpi_html}</div>' if st["videos"] else SETUP}<nav>{nav}</nav>{body}
 <p class="note">Views/hour = total views ÷ upload se ab tak ke ghante. {growth_note}
 Shorts pehchaan: ≤ 3 min + vertical video. Column header par click karke sort karo.</p>

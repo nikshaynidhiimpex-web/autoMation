@@ -1,113 +1,121 @@
-# TrendScope — YouTube Trend Analytics (last 24h)
+# TrendScope — YouTube Trend Analytics
 
-Ye tool batata hai ki **last 24 ghante mein kya trend kar raha hai** — Shorts,
-long videos, audio/music, hashtags aur Google searches — aur **kaunsi video ne
-kam time mein sabse zyada growth ki**.
+TrendScope tracks recent YouTube growth, trending videos, Shorts, music, hashtags,
+Google searches, and category activity. It also generates a daily, trend-aware
+Shayari and optional suggestions based on a channel's **public** YouTube data.
 
-## Report mein kya milta hai
+## Dashboard
 
-| Tab | Kya dikhata hai |
+The generated site has three modern navigation tabs:
+
+| Tab | What it shows |
 |---|---|
-| 🚀 **Fast Shorts** | Last 24h mein upload hue Shorts, sabse tez growth (views/hour) wale pehle |
-| 🎬 **Fast Long videos** | Last 24h ki normal (long) videos, sabse tez growth wali |
-| 💥 **Breakout** | Chhote channels jinki nayi video ke views subscribers se kai guna zyada hain (algorithm push kar raha hai) |
-| 📈 **YouTube Trending** | Official Trending chart + **NEW** entries aur rank ▲▼ (pichhle run se compare) |
-| 🎵 **Audio / Music** | YouTube Music trending, last 24h ke naye songs (fastest), Apple Music top songs + YouTube par kitni videos unhe use kar rahi hain |
-| #️⃣ **Hashtags** | Trending Shorts mein sabse zyada use hone wale hashtags |
-| 🔍 **Google Searches** | Google Trends — log abhi kya search kar rahe hain + related news |
-| 🗂 **Categories** | Kaunsi category (Music, Comedy, Gaming…) sabse tez chal rahi hai |
+| Analytics | Trending videos, growth, music, hashtags, Google searches, and categories |
+| Shayari | One original, four-line Hinglish Shayari per India calendar day |
+| Personal Analytics | Public channel video performance and suggestions for titles, descriptions, tags, and improvements |
 
-Har video ke saath: views, **views/hour**, **abhi ki speed** (pichhle run se
-ab tak har ghante kitne views), **Trend ▲/▼** (video tez ho rahi hai ya slow),
-engagement %, subscribers, views ÷ subs.
+TrendScope does not upload videos, access YouTube Studio, or request OAuth. Public
+channel suggestions use views, likes, comments, titles, descriptions, and tags;
+they cannot measure retention or impressions, and do not guarantee virality.
 
-### Growth kaise naapte hain
+## Local setup
 
-- **Views/hour** = total views ÷ upload se ab tak ke ghante.
-- **Abhi ki speed** = har run views ka snapshot save hota hai (`data/snapshots.db`).
-  Agla run (jaise 10 ghante baad) dekhta hai kitne naye views aaye → asli
-  current growth. Isliye tool ko **din mein kai baar chalao** (GitHub Actions
-  din mein 2 baar apne aap chalata hai).
-- **Short ya long**: ≤ 3 min **aur** vertical video = Short.
+1. Enable YouTube Data API v3 in Google Cloud and create an API key.
+2. Install project dependencies with `pip install -r requirements.txt`.
+3. Copy `.env.example` to `.env`; set `YOUTUBE_API_KEY` and, for Shayari,
+   `GEMINI_API_KEY`.
+4. Run `python main.py`.
 
-## Setup (5 minute)
+PowerShell:
 
-1. **API key**: [Google Cloud Console](https://console.cloud.google.com/) →
-   project → *APIs & Services* → *Library* → **YouTube Data API v3** enable →
-   *Credentials* → **Create credentials → API key**.
-2. `pip install -r requirements.txt`
-3. `.env.example` ko copy karke `.env` banao aur `YOUTUBE_API_KEY=...` daalo.
-4. Chalao:
-
-```bash
-python main.py                    # India, last 24h; report browser mein khulega
-python main.py --region IN,US     # kai countries
-python main.py --hours 12 --top 30
-python main.py --lang any         # language filter band (global videos bhi)
+```powershell
+Copy-Item .env.example .env
+python main.py
 ```
 
-Output `output/` folder mein:
-- `report_IN.html` — dashboard (tabs, sort, filter, dark mode)
-- `creator_IN.html` — separate Creator Mode (ideas, titles, tags, descriptions)
-- `videos_IN.csv` — Excel ke liye saari lists
-- `report_IN.json` — poora data
-- `history/` — har run ki purani report
+Useful options:
 
-Creator Mode alag page hai; Analytics aur Creator Mode ke beech dono pages par switch link hai.
-Report dashboard ke baaki UI aur trend-ranking logic ko change nahi karta.
-Ismein trend signals se multiple ideas, ranked keywords/hashtags, aur copy-ready title, tags
-aur description milte hain. Theme system ke light/dark preference ko follow karta hai.
-Score sirf report ke relative signals ka match hai, viral hone ki guarantee nahi.
+```powershell
+python main.py --region IN,US
+python main.py --hours 12 --top 30
+python main.py --lang any
+python main.py --shayari-topic "dosti aur nayi shuruaat" --shayari-feedback "simple words, hopeful ending"
+```
 
-Bina API key ke bhi chalega, par sirf Google Trends + Apple Music dikhenge.
+Generated files go to `output/`: `report_IN.html`, `shayari_IN.html`,
+`personal_analytics_IN.html`, JSON/CSV data, and historical reports.
 
-## Auto-run + laptop par roz ki report (GitHub Pages)
+## Shayari preferences
 
-`.github/workflows/trend-report.yml` din mein 2 baar (08:00 aur 18:00 IST) chalta hai aur report ek
-website par publish karta hai:
+The default profile is Hinglish, four lines, with romantic, motivational,
+friendship, and mixed themes. Adjust these `.env` values to personalize it:
+
+```ini
+SHAYARI_THEMES=romantic,motivational,dosti,mixed
+SHAYARI_LANGUAGE=Hinglish
+SHAYARI_LINES=4
+SHAYARI_STYLE_NOTES=simple words, emotional, easy to speak aloud
+```
+
+Trend signals, the style preferences, and the channel's strongest public videos
+are used as prompt context. This is prompt-based personalization, not model
+fine-tuning. The Shayari page has a topic/feedback box; copy its request into the
+matching inputs in the GitHub Actions manual run to regenerate that day's poem.
+Persistent style preferences belong in `SHAYARI_STYLE_NOTES` and the other
+profile variables.
+
+## Public Personal Analytics
+
+Set `YOUTUBE_CHANNEL` to a channel URL, `@handle`, or channel ID. The tool reads
+public channel statistics and recent public uploads using `YOUTUBE_API_KEY`.
+There is no OAuth sign-in, Studio access, upload scope, or private metrics. If
+the channel identifier is blank, the Personal Analytics tab displays setup
+instructions.
+
+## Scheduled GitHub Pages report
+
+`.github/workflows/trend-report.yml` runs twice daily (08:00 and 18:00 India
+time) and publishes the dashboard to:
 
 **https://niksnimje.github.io/autoMation/**
 
-Creator Mode: **https://niksnimje.github.io/autoMation/creator_IN.html**
+In the repository's **Settings → Secrets and variables → Actions**:
 
-Ek baar setup:
-1. Repo → *Settings → Secrets and variables → Actions* → **New repository secret**
-   → `YOUTUBE_API_KEY` = aapki key.
-2. Repo → *Settings → Pages* → *Build and deployment → Source* = **GitHub Actions**.
-3. *Actions* tab → **Trend Report** → **Run workflow** (pehli baar haath se).
+- Add secret `YOUTUBE_API_KEY`.
+- Add secret `GEMINI_API_KEY` for daily Shayari.
+- Optionally set variable `YOUTUBE_CHANNEL` to your public channel handle/ID.
+- Optionally set `SHAYARI_THEMES`, `SHAYARI_LANGUAGE`, `SHAYARI_LINES`, and
+  `SHAYARI_STYLE_NOTES`.
 
-Iske baad link bookmark kar lo. Subah 8 aur shaam 6 baje report apne aap update hogi;
-"📅 Purani reports" mein din ke filter se aaj, kal, ya kisi available date ki report chuno.
-Har din ki multiple runs ke links bhi wahi milenge.
-Optional variables: `REGION` (default `IN`), `HOURS`, `LANGUAGE`, `SEARCH_PAGES`.
+Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**,
+then run **Actions → Trend Report → Run workflow** once. Scheduled runs use the
+GitHub-hosted runner; they do not depend on your PC being on. Manual runs also
+accept an optional Shayari topic and feedback.
 
-> Repo public hai, isliye ye report page bhi public hoga (sirf trending
-> videos ka data hai, koi key ya personal info nahi).
+The repository is public, so the generated pages are public too. Only public
+channel data and the generated Shayari are included; do not put secrets or
+private notes in the style variables.
 
-## Quota (free: 10,000 units/din)
+## Trend data and quota
 
-Ek run (1 region, `SEARCH_PAGES=2`) ≈ **830 units** (search = 100/page, baaki ~1).
-Din mein 2 runs ≈ 1,700/din — local runs ke liye kaafi jagah bachti hai.
-Quota kam karna ho to `--search-pages 1` (≈ 430 units).
+YouTube Data API `search.list` costs 100 units per page. With one region and
+`SEARCH_PAGES=2`, a normal trend run is approximately 830 units; two scheduled
+runs use approximately 1,700 units/day. Public channel analytics adds only a
+small number of list/detail requests. YouTube's standard daily quota is
+typically 10,000 units.
 
-## Limitations (YouTube API ki)
+YouTube's public API does not expose which Shorts audio was used or private
+retention/impressions. Audio trend signals combine music charts and video
+titles. Search results and growth estimates are approximate.
 
-- Shorts mein **kaunsa sound/audio use hua**, ye YouTube API nahi deta. Isliye
-  audio trend = YouTube Music chart + naye songs ki growth + Apple Music chart,
-  aur un songs ke naam YouTube titles mein kitni baar aaye.
-- `search` "kis desh mein bani" filter nahi karta; `--lang` (India ke liye
-  default `hi`) se local results aate hain. English Indian content ke liye
-  `--lang en` se alag run karo.
-- Search results YouTube ke ~top 100 most-viewed (per type) tak hi hote hain.
+## Project files
 
-## Files
-
-```
-main.py                  CLI
-trendscope/youtube.py    YouTube Data API client
-trendscope/sources.py    Google Trends, Apple Music
-trendscope/collect.py    data collect + lists banana
-trendscope/metrics.py    views/hour, growth, Short detection, hashtags
-trendscope/store.py      SQLite snapshots (growth history)
-trendscope/report.py     HTML / CSV / JSON / terminal report
+```text
+main.py
+trendscope/youtube.py             YouTube Data API public-data client
+trendscope/collect.py             trend collection and ranking
+trendscope/report.py              Analytics HTML/CSV/JSON output
+trendscope/shayari.py             daily Shayari generation and page
+trendscope/personal_analytics.py  public channel performance suggestions
+trendscope/store.py               SQLite snapshots for growth history
 ```
