@@ -8,7 +8,7 @@ import re
 import requests
 
 from .config import IST
-from .navigation import TABS_CSS, app_tabs
+from .navigation import TABS_CSS, THEME_CSS, app_tabs
 
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 DEFAULT_THEMES = ("romantic", "motivational", "dosti", "mixed")
@@ -162,36 +162,29 @@ def write_html(data, path, report_link, personal_link, shayari_link,
     if data:
         lines = "".join(f"<p>{escape(line)}</p>" for line in data.get("lines", []))
         tags = " ".join(f"#{escape(tag)}" for tag in data.get("hashtags", []))
-        poem = (f'<article class="poem"><span class="badge">{escape(data.get("theme", ""))}</span>'
+        poem = (f'<article class="panel poem"><span class="badge">{escape(data.get("theme", ""))}</span>'
                 f'<h2>{escape(data.get("title", "Aaj ki Shayari"))}</h2>'
                 f'<div class="lines">{lines}</div><p class="muted">'
                 f'{escape(data.get("trend_connection", ""))}</p>'
                 f'<p>{escape(data.get("caption", ""))} {tags}</p></article>')
-    notice = f'<div class="notice">{escape(message)}</div>' if message else ""
-    feedback = f"""<section class="panel"><h2>Agli Shayari ke liye topic ya feedback</h2>
-<p>Feedback copy karke GitHub Actions ke manual run mein paste karein. API key browser mein nahi jaati.</p>
+    notice = f'<div class="notice">⚠ {escape(message)}</div>' if message else ""
+    feedback = f"""<section class="panel form"><h2>Agli Shayari ke liye topic ya feedback</h2>
+<p class="muted">Feedback copy karke GitHub Actions ke manual run mein paste karein. API key browser mein nahi jaati.</p>
 <label for="topic">Topic (optional)</label><input id="topic" maxlength="160" placeholder="Jaise: dosti aur nayi shuruaat">
 <label for="feedback">Kya badalna hai?</label><textarea id="feedback" maxlength="1000"
 placeholder="Jaise: aur simple Hinglish, kam rhyming, zyada hopeful ending"></textarea>
-<button id="copy-request" type="button">Copy request</button>
-<a class="action-link" href="{escape(action_url, quote=True)}" target="_blank" rel="noopener">Open manual Shayari generation</a>
-<p id="copy-status" aria-live="polite"></p></section>""" if action_url else ""
+<button id="copy-request" type="button" class="btn">Copy request</button>
+<a class="btn ghost" href="{escape(action_url, quote=True)}" target="_blank" rel="noopener">Open manual Shayari generation</a>
+<p id="copy-status" class="status" aria-live="polite"></p></section>""" if action_url else ""
     html = f"""<!doctype html><html lang="hi-Latn"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Daily Shayari</title>
-<style>{TABS_CSS}
-:root{{--bg:#f5f4fb;--surface:#fff;--border:#e4e1f1;--text:#20202a;--muted:#68677a;--accent:#6655d9}}
-*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,sans-serif}}
-main{{max-width:900px;margin:auto;padding:22px 16px 60px}}h1{{font-size:clamp(28px,5vw,42px);margin:8px 0}}
-.muted{{color:var(--muted)}}.poem,.panel{{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:22px;margin:18px 0}}
-.poem{{background:linear-gradient(145deg,#fff,#f1efff)}}.badge{{background:#ece9ff;color:var(--accent);border-radius:999px;padding:4px 11px;font-size:13px}}
-.lines{{font-size:clamp(20px,4vw,27px);font-weight:600;line-height:1.75;margin:18px 0}}.lines p{{margin:0}}
-label{{display:block;font-weight:600;margin:12px 0 4px}}input,textarea{{display:block;width:100%;padding:10px;border:1px solid var(--border);border-radius:9px;font:inherit}}
-textarea{{min-height:90px;resize:vertical}}button,.action-link{{display:inline-block;margin:12px 8px 0 0;padding:9px 13px;border:0;border-radius:9px;background:var(--accent);color:#fff;font:inherit;text-decoration:none;cursor:pointer}}
-.notice{{padding:13px;background:#fff6d8;border:1px solid #e8cf71;border-radius:10px;margin:18px 0}}
-@media(max-width:600px){{main{{padding:14px 11px 40px}}.poem,.panel{{padding:16px}}}}
-</style></head><body><main><span class="muted">TRENDSCOPE · DAILY CREATOR MODE</span>
-<h1>Aaj ki Shayari</h1><p class="muted">Trend-aware, original, {profile["line_count"]}-line {escape(str(profile["language"]))} · themes: {themes_label}.</p>
-{tabs}{notice}{poem}{feedback}</main>
+<style>{THEME_CSS}{TABS_CSS}
+.poem{{padding:22px;border-left:4px solid var(--accent)}}.poem h2{{font-size:19px;margin:10px 0 0}}
+.lines{{font-size:clamp(19px,3.4vw,25px);font-weight:600;line-height:1.7;margin:16px 0}}.lines p{{margin:0}}
+</style></head><body><div class="wrap">
+<h1>✍️ Aaj ki Shayari</h1>{tabs}
+<p class="sub"><span class="badge">DAILY CREATOR MODE</span> Trend-aware, original, {profile["line_count"]}-line {escape(str(profile["language"]))} · themes: {themes_label}.</p>
+{notice}{poem}{feedback}</div>
 <script>const button=document.getElementById('copy-request');if(button)button.addEventListener('click',async()=>{{
 const topic=document.getElementById('topic').value.trim(),feedback=document.getElementById('feedback').value.trim();
 const text=[topic?'Topic: '+topic:'',feedback?'Feedback: '+feedback:''].filter(Boolean).join('\\n');

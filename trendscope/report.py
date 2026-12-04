@@ -5,7 +5,7 @@ from datetime import datetime
 from html import escape
 
 from .config import IST
-from .navigation import TABS_CSS
+from .navigation import TABS_CSS, THEME_CSS
 
 CSV_FIELDS = ["list", "rank", "kind", "title", "channel", "url", "category", "age_h",
               "duration_s", "views", "vph", "recent_vph", "acceleration", "engagement",
@@ -86,24 +86,7 @@ def write_json(r, path):
 
 
 # ----------------------------------------------------------------- html
-CSS = """
-:root{color-scheme:light;--bg:#f6f6f4;--surface:#fff;--surface-2:#f0f0ed;--border:#e2e2de;
---text:#191919;--muted:#666;--accent:#257de0;--accent-soft:#257de022;--good:#008a17;--bad:#c62828;
---warn-bg:#fff4d6;--warn-text:#7a5200}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111;
---surface:#191919;--surface-2:#222;--border:#2e2e2e;--text:#efefef;--muted:#9c9c9c;--accent:#338ced;
---accent-soft:#338ced33;--good:#0aac23;--bad:#eb6263;--warn-bg:#3a2e10;--warn-text:#f2c46b}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#111;--surface:#191919;--surface-2:#222;--border:#2e2e2e;
---text:#efefef;--muted:#9c9c9c;--accent:#338ced;--accent-soft:#338ced33;--good:#0aac23;--bad:#eb6263;
---warn-bg:#3a2e10;--warn-text:#f2c46b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);
-font:14px/1.45 system-ui,-apple-system,"Segoe UI","Noto Sans Devanagari",sans-serif}
-.wrap{max-width:1280px;margin:0 auto;padding:20px 16px 60px}
-h1{font-size:22px;margin:0 0 2px}.sub{color:var(--muted);margin:0 0 18px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
-.kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
-.kpi b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.kpi span{color:var(--muted);font-size:12px}
-.kpi small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+CSS = THEME_CSS + """
 .warn{background:var(--warn-bg);color:var(--warn-text);border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:13px}
 nav{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}
 nav button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;

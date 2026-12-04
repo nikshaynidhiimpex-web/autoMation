@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from html import escape
 from urllib.parse import quote
 
-from .navigation import TABS_CSS, app_tabs
+from .navigation import TABS_CSS, THEME_CSS, app_tabs
 from .youtube import YouTubeError
 
 STOP_WORDS = {
@@ -159,11 +159,11 @@ def write_html(data, path, report_link, shayari_link, personal_link):
         subscriber_label = ("Hidden" if channel["hidden_subscribers"]
                             else f'{channel["subscribers"]:,}')
         summary = (
-            f'<section class="summary"><article><small>Subscribers</small><b>{subscriber_label}</b></article>'
-            f'<article><small>Channel views</small><b>{channel["views"]:,}</b></article>'
-            f'<article><small>Public uploads reviewed</small><b>{len(data["videos"])}</b></article>'
-            f'<article><small>Recent median views/day</small><b>{data["median_views_per_day"]:,}</b></article></section>'
-            f'<h2>{escape(channel["title"])}</h2><p><a href="{escape(channel["url"], quote=True)}" '
+            f'<div class="kpis"><div class="kpi"><span>Subscribers</span><b>{subscriber_label}</b></div>'
+            f'<div class="kpi"><span>Channel views</span><b>{channel["views"]:,}</b></div>'
+            f'<div class="kpi"><span>Public uploads reviewed</span><b>{len(data["videos"])}</b></div>'
+            f'<div class="kpi"><span>Recent median views/day</span><b>{data["median_views_per_day"]:,}</b></div></div>'
+            f'<h2 class="ch">{escape(channel["title"])}</h2><p><a href="{escape(channel["url"], quote=True)}" '
             'target="_blank" rel="noopener">Open YouTube channel</a></p>')
         insights = "".join(f"<li>{escape(text)}</li>" for text in data["recommendations"])
         rows = "".join(
@@ -181,24 +181,24 @@ def write_html(data, path, report_link, shayari_link, personal_link):
         copy_html = "".join(
             f'<label for="{field_id}">{label}</label>'
             f'<textarea id="{field_id}" readonly>{escape(value)}</textarea>'
-            f'<button type="button" data-copy="{field_id}">Copy {label.lower()}</button>'
+            f'<button type="button" class="btn ghost" data-copy="{field_id}">Copy {label.lower()}</button>'
             for label, field_id, value in copy_fields)
         suggested_tags_attr = escape(",".join(data["suggested_tags"]), quote=True)
         trend_topics_attr = escape(",".join(data["trend_topics"]), quote=True)
         content = (
-            f'{summary}<section class="panel"><h2>Next video ke liye suggestions</h2>'
-            f'<div class="copy-fields">{copy_html}<p id="copy-status" aria-live="polite"></p></div>'
+            f'{summary}<section class="panel form"><h2>Next video ke liye suggestions</h2>'
+            f'<div class="copy-fields">{copy_html}<p id="copy-status" class="status" aria-live="polite"></p></div>'
             f'<ul>{insights}</ul><p class="muted">Public views, likes, comments, titles aur tags '
             "par based. Viral hone ki guarantee nahi; public API retention aur impressions nahi dikhata.</p>"
-            f'</section><section class="panel draft-review" data-tags="{suggested_tags_attr}" '
+            f'</section><section class="panel form draft-review" data-tags="{suggested_tags_attr}" '
             f'data-topics="{trend_topics_attr}"><h2>Upload se pehle apna draft review karein</h2>'
             '<label for="draft-title">Video title</label><input id="draft-title" maxlength="120">'
             '<label for="draft-description">Description</label><textarea id="draft-description"></textarea>'
             '<label for="draft-tags">Tags (comma separated)</label><input id="draft-tags">'
-            '<button id="review-draft" type="button">Review draft</button>'
+            '<button id="review-draft" type="button" class="btn">Review draft</button>'
             '<div id="draft-result" aria-live="polite"></div>'
             '<p class="muted">Yeh simple local checks hain, virality score ya guarantee nahi.</p>'
-            f'</section><section class="panel"><h2>Recent public videos</h2><div class="table-wrap">'
+            f'</section><section><h2 class="ch">Recent public videos</h2><div class="table-wrap">'
             f'<table><thead><tr><th>Title</th><th>Views</th><th>Views/day</th>'
             f'<th>Engagement</th><th>Current tags</th></tr></thead><tbody>{rows}</tbody></table></div></section>')
     else:
@@ -206,26 +206,16 @@ def write_html(data, path, report_link, shayari_link, personal_link):
             "Public channel stats ke liye .env mein YOUTUBE_API_KEY aur YOUTUBE_CHANNEL "
             "(channel URL, @handle, ya channel ID) set karein. Is feature ko OAuth ya upload "
             "permission nahi chahiye.")
-        content = f'<section class="panel notice">{escape(message)}</section>'
+        content = f'<div class="notice">⚠ {escape(message)}</div>'
     html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Personal Analytics</title><style>{TABS_CSS}
-:root{{--bg:#f6f7fb;--surface:#fff;--border:#e1e4eb;--text:#1b1d24;--muted:#626879;--accent:#5d5fef}}
-*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}}
-main{{max-width:1100px;margin:auto;padding:22px 16px 60px}}h1{{margin:8px 0}}h2{{font-size:19px}}
-.muted,small{{color:var(--muted)}}.summary{{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:20px 0}}
-.summary article,.panel{{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:15px}}
-.summary small,.summary b{{display:block}}.summary b{{font-size:22px;margin-top:5px}}
-.panel{{margin:16px 0}}.notice{{border-color:#e1bb55;background:#fff9e8}}.table-wrap{{overflow:auto}}
-.copy-fields label,.draft-review label{{display:block;font-weight:600;margin:12px 0 4px}}
-.copy-fields textarea,.draft-review textarea,.draft-review input{{display:block;width:100%;min-height:42px;padding:9px;border:1px solid var(--border);border-radius:8px;font:inherit}}
-.copy-fields button,.draft-review button{{margin:5px 0 10px;padding:7px 10px;border:0;border-radius:7px;background:var(--accent);color:white;cursor:pointer}}
+<title>Personal Analytics</title><style>{THEME_CSS}{TABS_CSS}
+.ch{{font-size:17px;margin:6px 0 8px}}.copy-fields textarea{{min-height:44px}}
 .draft-review textarea{{min-height:100px}}.draft-review ul{{padding-left:22px}}
-table{{border-collapse:collapse;width:100%;min-width:700px}}th,td{{padding:9px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}}
-a{{color:var(--accent)}}@media(max-width:600px){{main{{padding:14px 10px 40px}}}}
- </style></head><body><main><span class="muted">TRENDSCOPE · PUBLIC DATA ONLY</span>
-<h1>Personal Analytics</h1><p class="muted">Channel-title, description, tags aur public performance suggestions.</p>
-{tabs}{content}</main><script>document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{{
+ </style></head><body><div class="wrap">
+<h1>📈 Personal Analytics</h1>{tabs}
+<p class="sub"><span class="badge">PUBLIC DATA ONLY</span> Channel-title, description, tags aur public performance suggestions.</p>
+{content}</div><script>document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{{
 const field=document.getElementById(button.dataset.copy),status=document.getElementById('copy-status');
 try{{await navigator.clipboard.writeText(field.value);status.textContent='Copied to clipboard.'}}
 catch{{status.textContent='Copy nahi hua; text manually copy karein.'}}
