@@ -2,7 +2,8 @@
 import statistics
 from datetime import timedelta
 
-from . import metrics, sources
+from . import demo, metrics, sources
+from .config import env
 from .youtube import YouTube, YouTubeError
 
 MUSIC = "10"
@@ -41,6 +42,10 @@ def analyse(cfg, region, store, now):
         yt = YouTube(cfg.api_key)
     else:
         warnings.append("YOUTUBE_API_KEY set nahi hai - YouTube analysis skip hua. README dekho.")
+    use_demo = yt is None and env("DEMO_DATA", "1") != "0"
+    if use_demo:   # report mein bada DEMO banner already dikhta hai
+        warnings.pop()
+    result["demo"] = use_demo
 
     videos, chart_ids, music_chart_ids, found = [], [], [], {}
     if yt:
@@ -66,12 +71,20 @@ def analyse(cfg, region, store, now):
         metrics.add_channel_reach(videos, subs)
         metrics.add_growth(videos, store.previous_snapshots([v["id"] for v in videos], now), now)
 
+    elif use_demo:
+        print(f"[{region}] DEMO DATA (API key nahi hai) ...")
+        raw, cats, subs, chart_ids, music_chart_ids, found = demo.build(now, cfg.hours)
+        videos = [metrics.parse(r, now, cats, cfg.short_max_seconds) for r in raw]
+        metrics.add_channel_reach(videos, subs)
+        for v in videos:
+            v["url"] = "#demo"           # demo videos YouTube par exist nahi karte
+
     by_id = {v["id"]: v for v in videos}
     for name, ids in found.items():
         for i in ids:
             if i in by_id:
                 by_id[i]["sources"].add(name)
-    prev_ts, prev_ranks = store.previous_chart(region, now)
+    prev_ts, prev_ranks = (None, {}) if use_demo else store.previous_chart(region, now)
     for rank, i in enumerate(chart_ids, 1):
         if i in by_id:
             by_id[i]["sources"].add("trending_chart")
@@ -108,7 +121,8 @@ def analyse(cfg, region, store, now):
         "quota_units": yt.units if yt else 0,
     }
 
-    store.save(now, videos, {region: chart_ids})
+    if not use_demo:   # demo data ko growth history mein mat milao
+        store.save(now, videos, {region: chart_ids})
     for v in videos:
         v["sources"] = sorted(v["sources"])
     return result

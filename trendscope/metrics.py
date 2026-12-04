@@ -76,6 +76,8 @@ def parse(item, now, categories, short_max):
         "vph": round(views / age_h),
         "engagement": round((likes + comments) * 100 / views, 2) if views else 0.0,
         "tags": sn.get("tags", [])[:15],
+        "all_tags": sn.get("tags", []),
+        "description": desc[:3000],
         "hashtags": [h.lower() for h in HASHTAG.findall(f"{title} {desc}")][:20],
         "thumb": thumb,
         "url": f"https://www.youtube.com/{'shorts/' if kind == 'short' else 'watch?v='}{item['id']}",

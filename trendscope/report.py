@@ -137,6 +137,28 @@ background:var(--surface);border:1px solid var(--border);border-radius:10px;padd
 .filters label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .filters select{padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;font-size:13px}
 .shown{margin-left:auto;color:var(--muted);font-size:12px;align-self:center}
+.det{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:8px;
+padding:6px 10px;cursor:pointer;font:inherit;font-size:13px;white-space:nowrap}.det:hover{border-color:var(--accent);color:var(--accent)}
+.demo{background:var(--accent-soft);border:1px solid var(--accent);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.demo code{background:var(--surface-2);padding:1px 5px;border-radius:4px}
+dialog#det{border:1px solid var(--border);border-radius:14px;padding:0;background:var(--surface);color:var(--text);
+width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 32px)}
+dialog#det::backdrop{background:#000a}
+.dlg{position:relative;padding:20px;overflow:auto;max-height:calc(100vh - 34px)}
+.x{position:absolute;top:10px;right:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);
+border-radius:999px;width:34px;height:34px;cursor:pointer}
+.dhead{display:flex;gap:14px;align-items:flex-start;padding-right:36px}
+.dhead img{width:160px;max-height:180px;object-fit:cover;border-radius:8px;flex:none;background:var(--surface-2)}
+.dhead h2{font-size:17px;margin:4px 0;overflow-wrap:anywhere}.dmeta{margin:0;color:var(--muted);font-size:13px}
+.dstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.dstats div{background:var(--surface-2);border-radius:8px;padding:8px 10px}
+.dstats span{display:block;font-size:11px;color:var(--muted)}.dstats b{font-variant-numeric:tabular-nums}
+.dsec{margin-top:12px}.dlab{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.dlab button{border:0;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit;font-size:12px}
+.dbox{margin:0;background:var(--surface-2);border-radius:8px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;
+font:inherit;font-size:13px;max-height:260px;overflow:auto}
+.dfoot{display:flex;justify-content:space-between;margin:14px 0 0;font-size:13px}#d-copied{color:var(--good)}
+@media (max-width:600px){.dhead{flex-direction:column}.dhead img{width:100%}.dstats{grid-template-columns:repeat(2,1fr)}}
 .links{margin:0 0 6px;display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
 .cnt{font-size:11px;opacity:.75;margin-left:2px}
 .tag.hot{border-color:#e8590c66;color:#e8590c}
@@ -180,6 +202,25 @@ document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===i
 try{localStorage.setItem('tab',id)}catch(e){}}
 tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{show(b.dataset.go);scrollTo({top:0,behavior:'smooth'})});
+const VD=JSON.parse(document.getElementById('vdata').textContent),dlg=document.getElementById('det');
+let cur=null;const $=id=>document.getElementById(id);
+function chips(el,list){el.replaceChildren();if(!list.length){el.textContent='–';return}
+ list.forEach(t=>{const c=document.createElement('span');c.className='chip';c.textContent=t;el.appendChild(c)})}
+document.querySelectorAll('.det').forEach(b=>b.onclick=()=>{const d=VD[b.dataset.vid];if(!d)return;cur=d;
+ $('d-thumb').src=d.thumb;$('d-meta').textContent=`${d.type} · ${d.category} · ${d.uploaded}`;
+ $('d-title').textContent=d.title;$('d-title2').textContent=d.title;$('d-channel').textContent=d.channel;
+ $('d-desc').textContent=d.description||'(Description khali hai)';chips($('d-tags'),d.tags);chips($('d-hash'),d.hashtags);
+ const st=[['Views',d.views],['Views/hour',d.vph],['Likes',d.likes],['Comments',d.comments],['Engagement',d.engagement],
+  ['Length',d.length],['Subscribers',d.subs],['Language',d.language]];
+ $('d-stats').replaceChildren(...st.map(([k,v])=>{const e=document.createElement('div');const s=document.createElement('span');
+  s.textContent=k;const b=document.createElement('b');b.textContent=v;e.append(s,b);return e}));
+ const o=$('d-open');if(d.url&&d.url.startsWith('http')){o.href=d.url;o.hidden=false}else{o.hidden=true}
+ $('d-copied').textContent='';dlg.showModal()});
+dlg.querySelector('[data-close]').onclick=()=>dlg.close();
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+dlg.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{if(!cur)return;const k=b.dataset.copy;
+ const t=Array.isArray(cur[k])?cur[k].join(k==='tags'?', ':' '):cur[k];
+ try{await navigator.clipboard.writeText(t);$('d-copied').textContent='✓ Copied'}catch(e){$('d-copied').textContent='Copy nahi hua — text select karke copy karo'}});
 document.querySelector('.top').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 let saved=null;try{saved=localStorage.getItem('tab')}catch(e){}
 show(saved&&document.getElementById(saved)?saved:tabs[0].dataset.t);
@@ -283,11 +324,10 @@ def video_table(rows, top, rank_col="#"):
     if not rows:
         return '<div class="tbl"><div class="empty">Koi data nahi mila.</div></div>'
     peak = max(v["vph"] for v in rows)
-    tips = [(rank_col, ""), ("Video", ""), ("Age (h)", "Upload hue kitne ghante hue"),
+    tips = [(rank_col, ""), ("Video", ""),
+            ("Details", "Title, description, tags, category — sab ek jagah"),
             ("Length", "Video ki lambai"), ("Views", "Total views"),
             ("Views/hour", "Total views ÷ upload se ab tak ke ghante (average growth speed)"),
-            ("Abhi ki speed/h", "Pichhle run se ab tak har ghante kitne naye views aaye"),
-            ("Trend", "Abhi ki speed ÷ average speed. ▲ = tez ho rahi hai, ▼ = slow ho rahi hai"),
             ("Engagement %", "(Likes + comments) ÷ views"),
             ("Subscribers", "Channel ke subscribers"),
             ("Views ÷ Subs", "Views subscribers se kitne guna. Zyada = channel ke bahar spread ho rahi hai")]
@@ -295,15 +335,11 @@ def video_table(rows, top, rank_col="#"):
                             for h, t in tips) + "</tr>"
     body = []
     for i, v in enumerate(rows, 1):
-        acc = v["acceleration"]
-        trend = "–" if acc is None else (
-            f'<span class="up">▲ {acc}x</span>' if acc >= 1.1 else
-            f'<span class="down">▼ {acc}x</span>' if acc <= 0.9 else f"{acc}x")
         body.append(f'<tr data-age="{v["age_h"]}" data-views="{v["views"]}" data-kind="{v["kind"]}">'
-                    + td(i, i) + video_cell(v) + td(v["age_h"], v["age_h"])
+                    + td(i, i) + video_cell(v)
+                    + f'<td><button type="button" class="det" data-vid="{escape(v["id"])}">📄 Details</button></td>'
                     + td(dur(v["duration_s"]), v["duration_s"]) + td(num(v["views"]), v["views"])
-                    + meter(v["vph"], peak) + td(num(v["recent_vph"]), v["recent_vph"])
-                    + td(trend, acc) + td(v["engagement"], v["engagement"])
+                    + meter(v["vph"], peak) + td(v["engagement"], v["engagement"])
                     + td(num(v["subs"]), v["subs"]) + td(num(v["views_per_sub"]), v["views_per_sub"])
                     + "</tr>")
     return f'<div class="tbl"><table><thead>{head}</thead><tbody>{"".join(body)}</tbody></table></div>'
@@ -395,15 +431,59 @@ def overview(r):
     return out or '<div class="tbl"><div class="empty">Koi data nahi mila.</div></div>'
 
 
+DETAIL_LISTS = ("fast_shorts", "fast_long", "breakout", "trending_chart", "music_chart", "music_new")
+
+
+def details_json(r):
+    """Per-video info for the Details popup (JSON safe to embed in <script>)."""
+    out = {}
+    for name in DETAIL_LISTS:
+        for v in r[name]:
+            if v["id"] in out:
+                continue
+            out[v["id"]] = {
+                "title": v["title"], "channel": v["channel"], "category": v["category"] or "–",
+                "type": {"short": "Short", "long": "Long video", "live": "Live"}[v["kind"]],
+                "description": v.get("description", ""),
+                "tags": v.get("all_tags") or v.get("tags", []),
+                "hashtags": ["#" + h for h in v.get("hashtags", [])],
+                "language": v.get("language") or "–", "uploaded": uploaded(v["published"]),
+                "length": dur(v["duration_s"]), "views": num(v["views"]), "likes": num(v["likes"]),
+                "comments": num(v["comments"]), "vph": num(v["vph"]),
+                "engagement": f'{v["engagement"]}%', "subs": num(v["subs"]),
+                "url": v["url"], "thumb": v["thumb"],
+            }
+    return json.dumps(out, ensure_ascii=False).replace("</", "<\\/")
+
+
+DIALOG = """<dialog id="det" aria-labelledby="d-title"><div class="dlg">
+<button type="button" class="x" data-close aria-label="Band karo">✕</button>
+<div class="dhead"><img id="d-thumb" alt=""><div><p id="d-meta" class="dmeta"></p>
+<h2 id="d-title"></h2><p id="d-channel" class="dmeta"></p></div></div>
+<div class="dstats" id="d-stats"></div>
+<div class="dsec"><div class="dlab"><b>Title</b><button type="button" data-copy="title">Copy</button></div>
+<p id="d-title2" class="dbox"></p></div>
+<div class="dsec"><div class="dlab"><b>Tags</b><button type="button" data-copy="tags">Copy</button></div>
+<div id="d-tags" class="chips"></div></div>
+<div class="dsec"><div class="dlab"><b>Hashtags</b><button type="button" data-copy="hashtags">Copy</button></div>
+<div id="d-hash" class="chips"></div></div>
+<div class="dsec"><div class="dlab"><b>Description</b><button type="button" data-copy="description">Copy</button></div>
+<pre id="d-desc" class="dbox"></pre></div>
+<p class="dfoot"><span id="d-copied"></span><a id="d-open" target="_blank" rel="noopener">YouTube par kholo ↗</a></p>
+</div></dialog>"""
+
+
 def write_html(r, path, top=50, links=""):
     for name in ("fast_shorts", "fast_long", "breakout", "trending_chart", "music_chart", "music_new"):
         for v in r[name]:
             v["_chart_compared"] = bool(r["chart_compared_to"])
     h, st = r["hours"], r["stats"]
-    growth_note = ("‘Abhi ki speed’ = pichhle run se ab tak har ghante kitne views aaye. "
-                   "‘Trend’ ▲ = video average se tez chal rahi hai."
+    growth_note = ("Ranking pichhle run se ab tak ki growth speed se hoti hai (🔥 = tez ho rahi hai)."
                    if r["has_growth_history"] else
-                   "‘Abhi ki speed’ dusre run se dikhegi (tool har kuch ghante chalao — snapshots compare hote hain).")
+                   "Har video ka title, description, tags aur category ‘📄 Details’ button mein milega.")
+    demo = ('<div class="demo">🧪 <b>DEMO DATA</b> — YouTube API key set nahi hai, isliye ye nakli '
+            'sample videos hain (asli YouTube data nahi). Asli data ke liye <code>.env</code> mein '
+            '<code>YOUTUBE_API_KEY</code> daalo.</div>' if r.get("demo") else "")
 
     def best(rows):
         if not rows:
@@ -481,10 +561,11 @@ def write_html(r, path, top=50, links=""):
 <title>Trend Report {escape(r['region'])}</title><style>{CSS}{TABS_CSS}</style></head><body><div class="wrap">
 <h1>YouTube Trend Report · {escape(r['region'])}</h1>
 {f'<div class="page-links">{links}</div>' if links else ''}<p class="sub">{ist(r['generated'])} · window: last {h} hours · search language: {escape(r['language'])} · quota used: {st['quota_units']} units</p>
-{warn}{f'<div class="kpis">{kpi_html}</div>' if st["videos"] else SETUP}<nav>{nav}</nav>{body}
+{demo}{warn}{f'<div class="kpis">{kpi_html}</div>' if st["videos"] else SETUP}<nav>{nav}</nav>{body}
 <p class="note">Views/hour = total views ÷ upload se ab tak ke ghante. {growth_note}
 Shorts pehchaan: ≤ 3 min + vertical video. Column header par click karke sort karo.</p>
-</div><button class="top" title="Upar jao" aria-label="Upar jao">↑</button><script>{JS}</script></body></html>"""
+</div><button class="top" title="Upar jao" aria-label="Upar jao">↑</button>{DIALOG}
+<script type="application/json" id="vdata">{details_json(r)}</script><script>{JS}</script></body></html>"""
     path.write_text(html, encoding="utf-8")
 
 

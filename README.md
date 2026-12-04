@@ -45,6 +45,14 @@ python main.py --shayari-topic "dosti aur nayi shuruaat" --shayari-feedback "sim
 Generated files go to `output/`: `report_IN.html`, `shayari_IN.html`,
 `personal_analytics_IN.html`, JSON/CSV data, and historical reports.
 
+Every video row has a **📄 Details** button that opens the video's title,
+description, tags, hashtags, category, language and stats (with copy buttons).
+
+**Demo data:** if `YOUTUBE_API_KEY` is not set, the Analytics tab shows clearly
+labelled fake sample videos (banner: "DEMO DATA") so the layout can be checked
+offline. Demo data is never saved into growth history. Set `DEMO_DATA=0` to
+turn it off.
+
 ## Shayari preferences
 
 The default profile is Hinglish, four lines, with romantic, motivational,
